@@ -14,7 +14,8 @@ const PROJECTS_DIR = path.resolve("src/content/projects");
 const OUT_DIR = path.resolve("src/generated/ogp");
 const GENERIC_OGP_HOSTS = ["bsky.app", "x.com", "twitter.com"];
 const EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_HTML_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const UA = "Mozilla/5.0 (compatible; suibari.com site builder)";
 // dev では、前回取ってから時間が経っていなければ取り直さない
 const MAX_AGE_MS = process.argv.includes("--cached") ? 24 * 60 * 60 * 1000 : 0;
@@ -31,10 +32,31 @@ function isGeneric(link) {
   return GENERIC_OGP_HOSTS.some((generic) => host === generic || host.endsWith(`.${generic}`));
 }
 
+async function readLimitedBody(response, maxBytes, tooLargeMessage) {
+  if (!response.body) return Buffer.alloc(0);
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return Buffer.concat(chunks, size);
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new Error(tooLargeMessage);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 async function findOgpImage(link) {
   const response = await fetch(link, { headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error(`ページ ${response.status}`);
-  const html = await response.text();
+  const html = (await readLimitedBody(response, MAX_HTML_BYTES, "ページが大きすぎる")).toString("utf8");
   for (const key of ["og:image", "twitter:image"]) {
     for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
       const attr = (name) => tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, "i"))?.[1];
@@ -52,8 +74,7 @@ async function download(slug, url) {
   if (!response.ok) throw new Error(`画像 ${response.status}`);
   const ext = EXTENSIONS[(response.headers.get("content-type") ?? "").split(";")[0].trim()];
   if (!ext) throw new Error(`画像ではない（${response.headers.get("content-type")}）`);
-  const data = Buffer.from(await response.arrayBuffer());
-  if (data.length > MAX_BYTES) throw new Error("画像が大きすぎる");
+  const data = await readLimitedBody(response, MAX_IMAGE_BYTES, "画像が大きすぎる");
   for (const old of readdirSync(OUT_DIR).filter((file) => file.startsWith(`${slug}.`))) rmSync(path.join(OUT_DIR, old));
   writeFileSync(path.join(OUT_DIR, `${slug}.${ext}`), data);
 }
