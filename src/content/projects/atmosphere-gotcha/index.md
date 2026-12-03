@@ -1,5 +1,5 @@
 ---
-title: "bsky_atmosphere_gotcha"
+title: "Atmospehere Gotcha!"
 description: "Atmosphereアプリガチャゲーム"
 date: 2026-12-03
 link: "https://gotcha.suibari.com"
