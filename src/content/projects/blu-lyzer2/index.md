@@ -1,5 +1,5 @@
 ---
-title: "bsky_blu-lyzer2"
+title: "Blu-Lyzer 2"
 description: "Bluesky用アカウント分析"
 date: 2026-12-15
 link: "https://blu-lyzer2.suibari.com"
