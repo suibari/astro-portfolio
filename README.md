@@ -41,7 +41,7 @@ npm run new:project https://github.com/suibari/xxx -- --slug xxx --link https://
 
 書き間違いは `npm run build` / `npm run dev` で型エラーとして出る（`src/content.config.ts`）。
 
-未リリース（外部公開前）の作品は載せない。神様は壁になりたいっ！・あともんすふぃあ・しむあっとは未リリースのため未掲載。リリース後、at-store に登録するのと同じタイミングでここにも追加する。
+未リリース（外部公開前）の作品は載せない。あともんすふぃあ・しむあっとは未リリースのため未掲載。リリース後、at-store に登録するのと同じタイミングでここにも追加する。
 
 ### 作品の画像の決まり方
 
